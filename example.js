@@ -1,0 +1,5 @@
+const { simulate, batch } = require('./engine.js')
+const example=simulate({availableA:false, copies:3, rejectedDrafts:1})
+console.table(example.events)
+console.log(example.message)
+console.table([0,1,2,3].map(retries=>({retries,...batch({failure:40,retries})})))
