@@ -1,12 +1,20 @@
 # Agent Reliability Lab
 
+[![Test the lab](https://github.com/leonsh10/agent-reliability-lab/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/leonsh10/agent-reliability-lab/actions/workflows/test.yml)
+
 What happens if an AI agent has already issued a refund when its reply fails validation? This small, deterministic simulator separates provider attempts, refund execution and response generation. Try [the interactive version](https://leonshala.dev/#ai/playground/duplicate) or run it locally with Node.js 20 or later. No install, API keys or external requests.
 
 [Architecture and assumptions](./ARCHITECTURE.md) · [Retrieval experiment](https://leonshala.dev/#ai/retrieval) · [Compare simulated models](https://leonshala.dev/#ai/models)
 
-## Run
+## Follow a duplicate request
 
-Copy this directory, enter it and run
+In this [simulated order](https://leonshala.dev/#ai/playground/duplicate), two calls arrive with the same refund key. The second call returns the original receipt. Only one refund reaches the ledger.
+
+![Execution trace showing two calls and one simulated $39 refund](https://leonshala.dev/previews/refund-trace.jpg)
+
+## Run it locally
+
+From the repository root, run
 
 ```sh
 node --test
@@ -45,6 +53,15 @@ The first trial uses seed 42. The deterministic draw depends on the trial seed, 
 - Take A offline and move B first. Compare total delay and model calls.
 - Reject two drafts with five deliveries. Expect one refund, four blocked duplicates and a handoff.
 - With a 40% failure probability, compare zero and one retry on 100 requests starting at seed 42. This sample resolves 91 and 99 requests respectively. P95 rises from 1,440 to 1,990 ms. [Read the analysis](https://leonshala.dev/writing/retry-budget/).
+
+<details>
+<summary>See the result of the 100-request experiment</summary>
+
+One extra retry resolved eight more requests. The time to finish 95% of the runs rose by 550 ms. [Change the retry limit](https://leonshala.dev/#ai/playground/intermittent) to explore the same set of simulated failures.
+
+![No retries compared with one retry per provider, resolving 91 and 99 out of 100 simulated requests](https://leonshala.dev/previews/retry-comparison.jpg)
+
+</details>
 
 ## Scope
 
