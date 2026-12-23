@@ -2,7 +2,30 @@
 
 [![Test the lab](https://github.com/leonsh10/agent-reliability-lab/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/leonsh10/agent-reliability-lab/actions/workflows/test.yml)
 
-What happens if an AI agent has already issued a refund when its reply fails validation? This small, deterministic simulator separates provider attempts, refund execution and response generation. Try [the interactive version](https://leonshala.dev/#ai/playground/duplicate) or run it locally with Node.js 20 or later. No install, API keys or external requests.
+The payment went through. The worker crashed before it saved the receipt. When the same request arrives again, how do you know whether to issue a refund?
+
+I built two ways to try this. The [browser simulator](https://leonshala.dev/#ai/playground/duplicate) walks through retries, duplicate requests and rejected replies. The local SQLite experiment runs separate Node processes, stops a worker mid-request and checks the refund count after recovery.
+
+## Run it locally
+
+Use **Node.js 24** for the full lab. Git and Node are all you need. Both demos run offline after cloning.
+
+```sh
+git clone https://github.com/leonsh10/agent-reliability-lab.git
+cd agent-reliability-lab
+node refund-demo.js
+node --test
+node example.js
+```
+
+The first command after cloning runs two experiments with fictional $39 orders. The worker that wins the race can change between runs. The number of refunds should always be the same.
+
+| Experiment | What to look for |
+| --- | --- |
+| Two workers start with the same pending request | One new refund, one provider replay, the same receipt ID. |
+| A worker exits after the next payment commits | The app has no receipt yet. A new process recovers the provider's receipt. The total stays at two refunds for two orders. |
+
+The demo creates two temporary SQLite files and removes them when it finishes. The [tests](./sqlite/ledger.test.js) also race four workers, crash twice in a row and try to reuse a key with a different amount. On older Node versions without built-in SQLite, you can still run `node example.js` on Node 20 or later. The SQLite tests will be skipped.
 
 [Architecture and assumptions](./ARCHITECTURE.md) · [Retrieval experiment](https://leonshala.dev/#ai/retrieval) · [Compare simulated models](https://leonshala.dev/#ai/models)
 
@@ -12,14 +35,9 @@ In this [simulated order](https://leonshala.dev/#ai/playground/duplicate), two c
 
 ![Execution trace showing two calls and one simulated $39 refund](https://leonshala.dev/previews/refund-trace.jpg)
 
-## Run it locally
+## Try your own retry policy
 
-From the repository root, run
-
-```sh
-node --test
-node example.js
-```
+Run the following from the repository root in a Node REPL or a JavaScript file.
 
 ```js
 const { simulate, batch, presets } = require('./engine.js')
@@ -65,6 +83,6 @@ One extra retry resolved eight more requests. The time to finish 95% of the runs
 
 ## Scope
 
-This is an educational state machine with fictional inputs. Its virtual clock never sleeps. It models a sequential, atomic in-memory refund ledger, independent timeouts and a deterministic validation rule. It cannot model provider correlations, concurrency, durable idempotency, actual model quality, production failure rates or real payments. A real payment system would need durable storage, reconciliation and provider-side safeguards. No employer code, customer data or credentials are included.
+The browser and `example.js` use an in-memory ledger, a virtual clock and independent provider timeouts. The SQLite demo uses real process boundaries and disk writes. Its payment provider is a local table that enforces a unique operation key. That guarantee is essential. If a real processor forgets a key or can't confirm the outcome, reconcile the payment before retrying. Neither experiment measures production failure rates or moves money. All inputs are fictional.
 
 The [MIT license](./LICENSE) applies only to the files in this directory.

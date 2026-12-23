@@ -20,7 +20,33 @@ flowchart TD
 
 After a refund, a validator can reject the text even though the action succeeded. A full replay would put the payment on the execution path again. Here the draft loop gets the receipt. It has no path back to the ledger.
 
-Within one run the ledger stores a result by operation key and rejects a different amount for that key. This is an in-memory model. Two workers or a lost network response after a charge require a durable record and reconciliation with the payment provider.
+Within one simulator run the ledger stores a result by operation key and rejects a different amount for that key. The browser starts with an empty ledger on each run.
+
+### What survives a crash?
+
+Run `node refund-demo.js` from the repository root. The [worker harness](./sqlite/workers.js) forks independent processes. Each opens its own connections to the same pair of files. A barrier holds both workers until each has seen the pending request, so they really do compete for the same operation.
+
+```mermaid
+sequenceDiagram
+    participant W as Worker
+    participant A as App SQLite
+    participant P as Provider SQLite
+    participant R as Replacement worker
+    W->>A: Reserve key and amount
+    W->>P: Issue refund under that key
+    P->>P: Commit refund and receipt
+    Note over W: Process exits before saving receipt
+    R->>A: Find pending request
+    R->>P: Retry with the original key and amount
+    P-->>R: Return stored receipt
+    R->>A: Record receipt if still pending
+```
+
+In [ledger.js](./sqlite/ledger.js), each statement commits independently. An app row with a null receipt means the outcome is unknown. A completed row lets later requests return immediately. Reusing a key with a different amount fails even while the first request is pending.
+
+The provider models a refund as one immutable row. SQLite serializes writes. A unique operation key and `INSERT ... ON CONFLICT DO NOTHING` let one writer create that row. Every worker reads the same receipt. No application lock spans the two databases.
+
+The provider keeps keys for the life of the experiment. A real integration needs a policy for expired keys, ambiguous outcomes and reconciliation. Recovery here starts when a request is redelivered. There is no background sweeper. The database files live through child process exits and are removed when the parent finishes.
 
 ### Reproducibility
 
