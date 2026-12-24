@@ -85,4 +85,6 @@ One extra retry resolved eight more requests. The time to finish 95% of the runs
 
 The browser and `example.js` use an in-memory ledger, a virtual clock and independent provider timeouts. The SQLite demo uses real process boundaries and disk writes. Its payment provider is a local table that enforces a unique operation key. That guarantee is essential. If a real processor forgets a key or can't confirm the outcome, reconcile the payment before retrying. Neither experiment measures production failure rates or moves money. All inputs are fictional.
 
+I use [StillTrue](https://github.com/leonsh10/stilltrue) on pushes and pull requests to catch broken file references in this README.
+
 The [MIT license](./LICENSE) applies only to the files in this directory.
