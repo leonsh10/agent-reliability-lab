@@ -2,9 +2,11 @@
 
 [![Test the lab](https://github.com/leonsh10/agent-reliability-lab/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/leonsh10/agent-reliability-lab/actions/workflows/test.yml)
 
-The payment went through. The worker crashed before it saved the receipt. When the same request arrives again, how do you know whether to issue a refund?
+I stopped a worker just after a simulated payment provider recorded a $39 refund. When I opened the app’s database, the order was still pending. From the app’s point of view, it looked safe to try again.
 
-I built two ways to try this. The [browser simulator](https://leonshala.dev/#ai/playground/duplicate) walks through retries, duplicate requests and rejected replies. The local SQLite experiment runs separate Node processes, stops a worker mid-request and checks the refund count after recovery.
+[Replay the crash](https://leonshala.dev/#ai/playground/recovery) to see what the next worker does, or [run the SQLite experiment](#run-it-locally) on your machine. The replay walks through the result. The local version starts real Node.js processes and uses a separate database for the provider.
+
+I also built a [refund simulator](https://leonshala.dev/#ai/playground/duplicate) for experimenting with duplicate requests, timeouts and retries.
 
 ## Run it locally
 
